@@ -1,0 +1,65 @@
+#	Refactored calculate_performance() — CC reduced from 15 → 4
+
+class Student(Person):
+
+    GRADE_POINTS = {"A": 4, "B": 3, "C": 2, "D": 1, "E": 0}
+
+    def calculate_gpa(self):
+        if not self.grades:
+            return 0
+        points = sum(self.GRADE_POINTS.get(g, 0) for g in self.grades.values())
+        return round(points / len(self.grades), 2)
+
+    def calculate_attendance(self):
+        if not self.attendance:
+            return 0
+        percentages = []
+        for records in self.attendance.values():
+            attended = sum(1 for r in records if r)
+            percentages.append((attended / len(records)) * 100)
+        return sum(percentages) / len(percentages)
+
+    def performance_category(self, gpa, att):
+        if gpa >= 3.5 and att >= 90:
+            return "Excellent performance!"
+        if gpa < 2.0 or att < 60:
+            return "Warning: Poor performance"
+        return ""
+
+    def calculate_performance(self):
+        gpa = self.calculate_gpa()
+        attendance = self.calculate_attendance()
+        print(f"GPA: {gpa}, Attendance: {attendance:.1f}%")
+        msg = self.performance_category(gpa, attendance)
+        if msg:
+            print(msg)
+        return gpa
+
+#	Reduce Coupling — Introduce a Services Layer
+class ReportService:
+
+    def course_report(self, course):
+        course.display_details()
+
+    def lecturer_report(self, lecturer):
+        lecturer.print_summary()
+
+    def student_report(self, student):
+        student.calculate_performance()
+# Registrar now depends on just one service:
+class Registrar:
+
+    def __init__(self, reporter=None):
+        self.students = []
+        self.courses = []
+        self.lecturers = []
+        self.reporter = reporter or ReportService()
+
+    def full_report(self):
+        print("=== Full University Report ===")
+        for c in self.courses:
+            self.reporter.course_report(c)
+        for l in self.lecturers:
+            self.reporter.lecturer_report(l)
+        for s in self.students:
+            self.reporter.student_report(s)
